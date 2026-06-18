@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocHub Console — 测试控制台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<style>
+  :root {
+    --bg-root: #07090e;
+    --bg-panel: #0d1117;
+    --bg-card: #161b22;
+    --bg-input: #1c2128;
+    --bg-hover: #1f2937;
+    --border: #30363d;
+    --border-focus: #1f6feb;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --text-muted: #484f58;
+    --accent: #00e676;
+    --accent-dim: #00c853;
+    --amber: #ffb300;
+    --blue: #58a6ff;
+    --red: #f85149;
+    --red-dim: #da3633;
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+    --font-ui: 'Noto Sans SC', -apple-system, sans-serif;
+    --radius: 6px;
+    --radius-sm: 4px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-root);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.03) 2px, rgba(0,0,0,.03) 4px);
+    pointer-events: none; z-index: 9999;
+  }
+
+  /* header */
+  .header {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-logo {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .header-logo span { color: var(--accent); }
+  .header-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    padding: 3px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .header-actions {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  /* status dots */
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; margin-right: 6px;
+  }
+  .status-dot.online { background: var(--accent); box-shadow: 0 0 6px var(--accent-dim); }
+  .status-dot.offline { background: var(--red); box-shadow: 0 0 6px var(--red-dim); }
+  .status-dot.pending { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: pulse 1.5s infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* layout */
+  .app-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 55px);
+  }
+
+  /* sidebar */
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 16px;
+    overflow-y: auto;
+    max-height: calc(100vh - 55px); position: sticky; top: 55px;
+  }
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  /* upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--bg-card);
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(0,230,118,.04);
+  }
+  .upload-zone.dragover { border-color: var(--blue); background: rgba(88,166,255,.06); }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-text { font-size: 13px; color: var(--text-secondary); }
+  .upload-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  #fileInput { display: none; }
+
+  /* template list */
+  .template-list { display: flex; flex-direction: column; gap: 6px; }
+  .template-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all .15s;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .template-item:hover { border-color: var(--text-muted); background: var(--bg-hover); }
+  .template-item.active { border-color: var(--accent); background: rgba(0,230,118,.06); }
+  .template-item-name { font-size: 13px; font-family: var(--font-mono); }
+  .template-item-type {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: var(--bg-root);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .template-item-type.word { color: var(--blue); }
+  .template-item-type.excel { color: var(--accent); }
+
+  /* main area */
+  .main {
+    padding: 24px;
+    overflow-y: auto;
+    max-height: calc(100vh - 55px);
+  }
+  .main-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; color: var(--text-muted); gap: 12px;
+  }
+  .main-empty-icon { font-size: 48px; opacity: 0.3; }
+  .main-empty-text { font-family: var(--font-mono); font-size: 14px; }
+
+  /* cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card-header {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-header .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* schema display */
+  .schema-block {
+    background: var(--bg-root);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+    max-height: 240px;
+    overflow-y: auto;
+    color: var(--text-secondary);
+    white-space: pre;
+  }
+  .schema-key { color: var(--blue); }
+  .schema-type { color: var(--accent); }
+  .schema-str { color: var(--amber); }
+
+  /* form */
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .form-label .required { color: var(--red); margin-left: 3px; }
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    transition: border-color .15s;
+    outline: none;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(31,111,235,.15);
+  }
+  .form-textarea { resize: vertical; min-height: 100px; }
+
+  /* array fields */
+  .array-field {
+    background: var(--bg-root);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .array-field-header {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* json raw mode */
+  .raw-toggle {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    user-select: none;
+  }
+  .raw-toggle:hover { color: var(--blue); }
+
+  /* buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    outline: none;
+  }
+  .btn:hover { border-color: var(--text-muted); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--accent-dim); color: #000; border-color: var(--accent-dim); font-weight: 600; }
+  .btn-primary:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.1); }
+  .btn-primary:disabled { background: var(--border); color: var(--text-muted); border-color: var(--border); }
+  .btn-danger { border-color: var(--red-dim); color: var(--red); }
+  .btn-danger:hover { background: var(--red-dim); color: #fff; border-color: var(--red); }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+  .btn-icon { padding: 6px 10px; }
+
+  /* result */
+  .result-card {
+    background: rgba(0,230,118,.04);
+    border: 1px solid var(--accent-dim);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .result-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .result-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-label { color: var(--text-secondary); }
+  .result-value { font-family: var(--font-mono); }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    z-index: 9998;
+    animation: slideIn .25s ease;
+    max-width: 420px;
+  }
+  .toast.success { background: #0d3320; border: 1px solid var(--accent-dim); color: var(--accent); }
+  .toast.error { background: #2d0f0f; border: 1px solid var(--red-dim); color: var(--red); }
+  .toast.info { background: #0d1f33; border: 1px solid var(--blue); color: var(--blue); }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* loading spinner */
+  .spinner {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* responsive */
+  @media (max-width: 768px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .sidebar { max-height: none; position: static; }
+    .main { max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Header -->
+  <header class="header">
+    <div>
+      <div class="header-logo">DocHub <span>::</span> Console</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <span class="header-tag">
+        <span :class="'status-dot ' + (connected ? 'online' : 'offline')"></span>
+        {{ connected ? 'ONLINE' : 'OFFLINE' }}
+      </span>
+      <span class="header-tag">{{ apiKey }}</span>
+    </div>
+  </header>
+
+  <!-- Layout -->
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <!-- Upload -->
+      <div>
+        <div class="section-title">1. Upload Templates</div>
+        <div class="upload-zone"
+             :class="{ dragover: dragOver }"
+             @click="$refs.fileInput.click()"
+             @dragover.prevent="dragOver=true"
+             @dragleave.prevent="dragOver=false"
+             @drop.prevent="handleDrop">
+          <div class="upload-icon">&#x1F4C4;</div>
+          <div class="upload-text">拖拽 .docx / .xlsx 文件到此处</div>
+          <div class="upload-hint">或点击选择 · 支持多文件</div>
+        </div>
+        <input type="file" ref="fileInput" accept=".docx,.xlsx" multiple
+               @change="handleFileSelect" style="display:none">
+        <div v-if="uploading" style="margin-top:8px;display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">
+          <span class="spinner"></span> 上传中...
+        </div>
+      </div>
+
+      <!-- Template List -->
+      <div style="flex:1;overflow-y:auto;">
+        <div class="section-title">2. Select Template <span style="color:var(--text-muted);font-weight:400">({{ templates.length }})</span></div>
+        <div class="template-list">
+          <div v-for="tpl in templates" :key="tpl.id"
+               class="template-item"
+               :class="{ active: selectedTemplate && selectedTemplate.id === tpl.id }"
+               @click="selectTemplate(tpl)">
+            <span class="template-item-name">{{ tpl.name }}</span>
+            <span class="template-item-type" :class="tpl.type">{{ tpl.type }}</span>
+          </div>
+          <div v-if="templates.length===0 && !loadingTemplates" style="color:var(--text-muted);font-size:12px;text-align:center;padding:24px 0;">
+            暂无模板
+          </div>
+          <div v-if="loadingTemplates" style="display:flex;justify-content:center;padding:12px;">
+            <span class="spinner"></span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-sm" @click="refreshTemplates" :disabled="loadingTemplates" style="width:100%;justify-content:center;">
+        Refresh List
+      </button>
+    </aside>
+
+    <!-- Main -->
+    <main class="main" v-if="!selectedTemplate">
+      <div class="main-empty">
+        <div class="main-empty-icon">&#x2B07;</div>
+        <div class="main-empty-text">Select a template from the list or upload a new one</div>
+      </div>
+    </main>
+    <main class="main" v-else>
+      <!-- Schema -->
+      <div class="card">
+        <div class="card-header"><span class="dot"></span> Template Schema — {{ selectedTemplate.name }}</div>
+        <div class="schema-block" v-html="renderedSchema"></div>
+        <div style="margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">
+          Type: {{ selectedTemplate.type }} &nbsp;|&nbsp; ID: {{ selectedTemplate.id }}
+        </div>
+      </div>
+
+      <!-- Form -->
+      <div class="card">
+        <div class="card-header">
+          <span class="dot"></span> 3. Input Data
+          <span class="raw-toggle" @click="rawMode=!rawMode" style="margin-left:auto;">
+            {{ rawMode ? 'Form Mode' : 'Raw JSON' }}
+          </span>
+        </div>
+
+        <!-- JSON raw mode -->
+        <div v-if="rawMode">
+          <textarea class="form-textarea" rows="14" v-model="rawDataJson"
+                    placeholder='{"name": "...", "items": [{"a":1}]}'></textarea>
+        </div>
+
+        <!-- Dynamic form mode -->
+        <div v-else>
+          <template v-if="schemaFields.length > 0">
+            <div v-for="field in schemaFields" :key="field.key" class="form-group">
+              <template v-if="field.type === 'array' && field.items">
+                <div class="form-label">
+                  {{ field.key }} <span style="color:var(--text-muted);font-weight:400;font-size:11px">Array</span>
+                  <span class="required" v-if="field.required">*</span>
+                </div>
+                <div v-for="(item, idx) in (formData[field.key] || [{}])" :key="idx" class="array-field">
+                  <div class="array-field-header">
+                    <span>#{{ idx + 1 }}</span>
+                    <button class="btn btn-sm btn-danger" @click="removeArrayItem(field.key, idx)" v-if="(formData[field.key]||[]).length > 1">Remove</button>
+                  </div>
+                  <div v-for="prop in field.items" :key="prop.key" class="form-group" style="margin-bottom:8px;">
+                    <div class="form-label">{{ prop.key }} <span class="required" v-if="prop.required">*</span></div>
+                    <input class="form-input" v-model="formData[field.key][idx][prop.key]"
+                           :type="prop.type === 'number' || prop.type === 'integer' ? 'number' : 'text'"
+                           :placeholder="prop.type">
+                  </div>
+                </div>
+                <button class="btn btn-sm" @click="addArrayItem(field.key, field.items)" style="width:100%;justify-content:center;margin-top:4px;">+ Add Item</button>
+              </template>
+              <template v-else>
+                <div class="form-label">{{ field.key }}
+                  <span style="color:var(--text-muted);font-weight:400;font-size:10px">{{ field.type }}</span>
+                  <span class="required" v-if="field.required">*</span>
+                </div>
+                <input v-if="field.type==='string'" class="form-input" v-model="formData[field.key]"
+                       type="text" :placeholder="field.key">
+                <input v-else-if="field.type==='number'||field.type==='integer'" class="form-input" v-model="formData[field.key]"
+                       type="number" :placeholder="field.key">
+                <input v-else-if="field.type==='boolean'" class="form-input" v-model="formData[field.key]"
+                       type="checkbox" style="width:auto;">
+                <textarea v-else class="form-textarea" v-model="formData[field.key]" :placeholder="field.key" rows="3"></textarea>
+              </template>
+            </div>
+          </template>
+          <div v-else style="color:var(--text-muted);font-size:12px;padding:12px 0;">该模板无占位符，直接生成即可。</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+        <select class="form-select" v-model="outputFormat" style="width:120px;">
+          <option value="docx">.docx</option>
+          <option value="xlsx">.xlsx</option>
+          <option value="pdf">.pdf</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-family:var(--font-mono);color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" v-model="asyncMode"> Async
+        </label>
+        <button class="btn btn-primary" @click="generate" :disabled="generating">
+          <span class="spinner" v-if="generating"></span>
+          {{ generating ? 'Generating...' : 'Generate Document' }}
+        </button>
+      </div>
+
+      <!-- Result -->
+      <div class="result-card" v-if="result">
+        <div class="result-title">Generation Complete</div>
+        <div class="result-row">
+          <span class="result-label">Status</span>
+          <span class="result-value" style="color:var(--accent);">Success</span>
+        </div>
+        <div class="result-row" v-if="result.fileSize">
+          <span class="result-label">File Size</span>
+          <span class="result-value">{{ formatSize(result.fileSize) }}</span>
+        </div>
+        <div class="result-row" v-if="result.taskId">
+          <span class="result-label">Task ID</span>
+          <span class="result-value">{{ result.taskId }}</span>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a v-if="result.downloadUrl" class="btn btn-primary btn-sm"
+             :href="apiBase + result.downloadUrl + '&token=' + apiKey"
+             target="_blank">Download</a>
+          <a v-if="result.fileUrl" class="btn btn-sm"
+             :href="result.fileUrl" target="_blank">Download (Presigned)</a>
+        </div>
+      </div>
+
+      <!-- Async result polling -->
+      <div class="result-card" v-if="asyncTask" style="border-color:var(--amber);background:rgba(255,179,0,.04);">
+        <div class="result-title" style="color:var(--amber);">Async Task</div>
+        <div class="result-row">
+          <span class="result-label">Task ID</span>
+          <span class="result-value">{{ asyncTask.taskId }}</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Status</span>
+          <span class="result-value">
+            <span :class="'status-dot ' + (asyncTask.status==='SUCCESS'?'online':asyncTask.status==='FAILED'?'offline':'pending')"></span>
+            {{ asyncTask.status }}
+          </span>
+        </div>
+        <div class="result-row" v-if="asyncTask.fileSize">
+          <span class="result-label">File Size</span>
+          <span class="result-value">{{ formatSize(asyncTask.fileSize) }}</span>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a v-if="asyncTask.downloadUrl" class="btn btn-primary btn-sm"
+             :href="apiBase + asyncTask.downloadUrl + '&token=' + apiKey"
+             target="_blank">Download</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <transition name="slide">
+    <div class="toast" :class="toast.type" v-if="toast.show">{{ toast.message }}</div>
+  </transition>
+</div>
+
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      apiBase: '',
+      apiKey: 'dk_default_test_key',
+      connected: false,
+      dragOver: false,
+      uploading: false,
+      loadingTemplates: false,
+      generating: false,
+      templates: [],
+      selectedTemplate: null,
+      schemaFields: [],
+      formData: {},
+      rawDataJson: '{\n  \n}',
+      rawMode: false,
+      outputFormat: 'docx',
+      asyncMode: false,
+      result: null,
+      asyncTask: null,
+      asyncPollTimer: null,
+      toast: { show: false, type: 'info', message: '', timer: null }
+    };
+  },
+
+  computed: {
+    renderedSchema() {
+      if (!this.selectedTemplate || !this.selectedTemplate.schemaJson) {
+        return '<span style="color:var(--text-muted)">No schema available</span>';
+      }
+      try {
+        const schema = typeof this.selectedTemplate.schemaJson === 'string'
+          ? JSON.parse(this.selectedTemplate.schemaJson) : this.selectedTemplate.schemaJson;
+        return this.highlightSchema(JSON.stringify(schema, null, 2));
+      } catch {
+        return this.selectedTemplate.schemaJson;
+      }
+    }
+  },
+
+  methods: {
+    /* ── API helpers ── */
+    headers() {
+      return {
+        'X-API-Key': this.apiKey,
+        'Accept': 'application/json'
+      };
+    },
+
+    async api(method, path, body, isFormData) {
+      const opts = { method, headers: this.headers() };
+      if (body) {
+        if (isFormData) { opts.body = body; }
+        else { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+      }
+      const res = await fetch(this.apiBase + path, opts);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || `HTTP ${res.status}`);
+      return json;
+    },
+
+    /* ── Toast ── */
+    showToast(type, message) {
+      clearTimeout(this.toast.timer);
+      this.toast = { show: true, type, message, timer: null };
+      this.toast.timer = setTimeout(() => { this.toast.show = false; }, 4000);
+    },
+
+    /* ── Connection check ── */
+    async checkConnection() {
+      try {
+        const res = await fetch(this.apiBase + '/api/v1/templates/options', {
+          headers: this.headers()
+        });
+        this.connected = res.ok;
+      } catch { this.connected = false; }
+    },
+
+    /* ── File upload ── */
+    handleDrop(e) {
+      this.dragOver = false;
+      this.uploadFiles(e.dataTransfer.files);
+    },
+    handleFileSelect(e) {
+      this.uploadFiles(e.target.files);
+      e.target.value = '';
+    },
+    async uploadFiles(files) {
+      const validFiles = Array.from(files).filter(f => f.name.endsWith('.docx') || f.name.endsWith('.xlsx'));
+      if (validFiles.length === 0) { this.showToast('error', 'Only .docx and .xlsx files are supported'); return; }
+
+      this.uploading = true;
+      let success = 0, fail = 0;
+
+      for (const file of validFiles) {
+        try {
+          const ext = file.name.split('.').pop().toLowerCase();
+          const type = ext === 'xlsx' ? 'excel' : 'word';
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('type', type);
+          fd.append('name', file.name);
+
+          const res = await fetch(this.apiBase + '/api/v1/templates', {
+            method: 'POST', headers: { 'X-API-Key': this.apiKey }, body: fd
+          });
+          if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.message || `HTTP ${res.status}`);
+          }
+          success++;
+        } catch (e) {
+          fail++;
+          console.error(`Failed to upload ${file.name}:`, e);
+        }
+      }
+
+      this.uploading = false;
+      if (success > 0) this.showToast('success', `Uploaded ${success} template(s)${fail > 0 ? `, ${fail} failed` : ''}`);
+      else this.showToast('error', 'Upload failed');
+      this.refreshTemplates();
+    },
+
+    /* ── Templates ── */
+    async refreshTemplates() {
+      this.loadingTemplates = true;
+      try {
+        const json = await this.api('GET', '/api/v1/templates');
+        const list = json.data?.templates || json.data || [];
+        this.templates = list.map(t => ({
+          ...t,
+          schemaJson: t.schemaJson && typeof t.schemaJson === 'string'
+            ? JSON.parse(t.schemaJson) : t.schemaJson
+        }));
+      } catch (e) {
+        this.showToast('error', 'Failed to load templates: ' + e.message);
+      } finally {
+        this.loadingTemplates = false;
+      }
+    },
+
+    selectTemplate(tpl) {
+      this.selectedTemplate = tpl;
+      this.result = null;
+      this.asyncTask = null;
+      clearInterval(this.asyncPollTimer);
+      this.asyncPollTimer = null;
+      this.rawMode = false;
+
+      // Parse schema into form fields
+      const schema = tpl.schemaJson;
+      this.schemaFields = [];
+      this.formData = {};
+      this.rawDataJson = '{\n  \n}';
+
+      if (schema && schema.properties) {
+        const required = schema.required || [];
+        for (const [key, prop] of Object.entries(schema.properties)) {
+          const field = {
+            key, type: prop.type || 'string',
+            required: required.includes(key),
+            description: prop.description || ''
+          };
+          if (prop.type === 'array' && prop.items && prop.items.properties) {
+            field.items = [];
+            for (const [ik, ip] of Object.entries(prop.items.properties)) {
+              field.items.push({ key: ik, type: ip.type || 'string' });
+            }
+          }
+          this.schemaFields.push(field);
+          // Init form data
+          if (field.type === 'array') {
+            this.formData[key] = [{}];
+          } else {
+            this.formData[key] = '';
+          }
+        }
+        // generate sample JSON
+        const sample = {};
+        for (const f of this.schemaFields) {
+          if (f.type === 'array') sample[f.key] = [{}];
+          else if (f.type === 'number' || f.type === 'integer') sample[f.key] = 0;
+          else if (f.type === 'boolean') sample[f.key] = false;
+          else sample[f.key] = '';
+        }
+        this.rawDataJson = JSON.stringify(sample, null, 2);
+      }
+    },
+
+    addArrayItem(key, items) {
+      if (!this.formData[key]) this.formData[key] = [];
+      const item = {};
+      for (const p of items) item[p.key] = '';
+      this.formData[key].push(item);
+    },
+    removeArrayItem(key, idx) {
+      this.formData[key].splice(idx, 1);
+    },
+
+    /* ── Generate ── */
+    async generate() {
+      this.generating = true;
+      this.result = null;
+      this.asyncTask = null;
+      clearInterval(this.asyncPollTimer);
+      this.asyncPollTimer = null;
+
+      let dataJson;
+      try {
+        dataJson = this.rawMode ? JSON.parse(this.rawDataJson) : this.formData;
+      } catch (e) {
+        this.showToast('error', 'Invalid JSON: ' + e.message);
+        this.generating = false;
+        return;
+      }
+
+      try {
+        const json = await this.api('POST', '/api/v1/generate', {
+          templateId: this.selectedTemplate.id,
+          outputFormat: this.outputFormat,
+          dataJson: dataJson,
+          async: this.asyncMode
+        });
+
+        if (json.code === 202 && json.data && json.data.taskId) {
+          // Async mode
+          this.asyncTask = { taskId: json.data.taskId, status: 'PENDING' };
+          this.showToast('info', 'Async task submitted: ' + json.data.taskId);
+          this.pollAsyncTask(json.data.taskId);
+        } else if (json.code === 200 && json.data) {
+          this.result = json.data;
+          this.showToast('success', 'Document generated successfully');
+        } else {
+          throw new Error(json.message || 'Unknown error');
+        }
+      } catch (e) {
+        this.showToast('error', 'Generation failed: ' + e.message);
+      } finally {
+        this.generating = false;
+      }
+    },
+
+    pollAsyncTask(taskId) {
+      this.asyncPollTimer = setInterval(async () => {
+        try {
+          const json = await this.api('GET', `/api/v1/tasks/${taskId}`);
+          if (json.data) {
+            this.asyncTask.status = json.data.status;
+            if (json.data.fileSize) this.asyncTask.fileSize = json.data.fileSize;
+            if (json.data.fileUrl) this.asyncTask.downloadUrl = json.data.fileUrl;
+            if (json.data.status === 'SUCCESS' || json.data.status === 'FAILED') {
+              clearInterval(this.asyncPollTimer);
+              this.asyncPollTimer = null;
+              if (json.data.status === 'SUCCESS') this.showToast('success', 'Async generation complete');
+              else this.showToast('error', 'Async generation failed: ' + (json.data.errorMessage || ''));
+            }
+          }
+        } catch { /* ignore poll errors */ }
+      }, 2000);
+    },
+
+    /* ── Utilities ── */
+    formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    },
+    highlightSchema(json) {
+      return json
+        .replace(/("[\w]+")(\s*:)/g, '<span class="schema-key">$1</span>$2')
+        .replace(/: "([^"]*)"/g, ': <span class="schema-str">"$1"</span>')
+        .replace(/: (\d+\.?\d*)/g, ': <span class="schema-type">$1</span>')
+        .replace(/"type": "(\w+)"/g, '"type": <span class="schema-type">"$1"</span>');
+    }
+  },
+
+  mounted() {
+    this.checkConnection();
+    this.refreshTemplates();
+    setInterval(() => this.checkConnection(), 30000);
+  },
+
+  beforeUnmount() {
+    clearInterval(this.asyncPollTimer);
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

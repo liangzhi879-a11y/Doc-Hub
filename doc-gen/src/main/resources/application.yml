@@ -1,0 +1,94 @@
+spring:
+  application:
+    name: dochub
+  main:
+    banner-mode: off
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=100,expireAfterWrite=30m
+  datasource:
+    url: jdbc:h2:file:./data/dochub;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+dochub:
+  gotenberg:
+    enabled: true
+    endpoint: http://localhost:3000
+    timeout: 30s
+    retry-enabled: true
+  storage:
+    type: local  # 默认本地，docker 环境切换为 minio
+    local:
+      temp-dir: ${java.io.tmpdir}/dochub
+    minio:
+      endpoint: http://localhost:9000
+      access-key: minioadmin
+      secret-key: minioadmin
+      bucket: doc-platform
+      presign-expiry: 1h
+  engine:
+    word:
+      enabled: true
+    excel:
+      enabled: true
+  security:
+    template:
+      max-size-mb: 10
+    output:
+      max-size-mb: 50
+    hash-integrity:
+      enabled: false
+      algorithm: SHA-256
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        doc.generate.duration: true
+      percentiles:
+        doc.generate.duration: 0.5, 0.9, 0.99
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.dochub: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{40} - %msg%n"

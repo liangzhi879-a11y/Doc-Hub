@@ -1,0 +1,10 @@
+target/
+.git/
+.idea/
+*.iml
+data/
+logs/
+*.log
+.mvn/
+mvnw
+mvnw.cmd

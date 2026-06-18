@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/dochub
+    driver-class-name: org.postgresql.Driver
+    username: dochub
+    password: dochub123
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+dochub:
+  storage:
+    type: minio
+    minio:
+      endpoint: http://minio:9000

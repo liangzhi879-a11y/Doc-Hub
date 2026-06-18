@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: dochub
+  main:
+    banner-mode: off
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=200,expireAfterWrite=30m
+  datasource:
+    url: jdbc:h2:file:/app/data/dochub;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  h2:
+    console:
+      enabled: false
+
+dochub:
+  gotenberg:
+    enabled: true
+    endpoint: ${DOCHUB_GOTENBERG_ENDPOINT:http://gotenberg:3000}
+    timeout: ${DOCHUB_GOTENBERG_TIMEOUT:60s}
+    retry-enabled: true
+  storage:
+    type: ${DOCHUB_STORAGE_TYPE:local}
+    local:
+      temp-dir: ${DOCHUB_STORAGE_LOCAL_TEMP_DIR:/app/data}
+    minio:
+      endpoint: ${DOCHUB_MINIO_ENDPOINT:http://minio:9000}
+      access-key: ${DOCHUB_MINIO_ACCESS_KEY:minioadmin}
+      secret-key: ${DOCHUB_MINIO_SECRET_KEY:minioadmin}
+      bucket: ${DOCHUB_MINIO_BUCKET:doc-platform}
+      presign-expiry: 1h
+  engine:
+    word:
+      enabled: true
+    excel:
+      enabled: true
+  security:
+    template:
+      max-size-mb: ${DOCHUB_SECURITY_TEMPLATE_MAX_SIZE_MB:10}
+    output:
+      max-size-mb: ${DOCHUB_SECURITY_OUTPUT_MAX_SIZE_MB:50}
+    hash-integrity:
+      enabled: ${DOCHUB_SECURITY_HASH_INTEGRITY_ENABLED:false}
+      algorithm: SHA-256
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        doc.generate.duration: true
+      percentiles:
+        doc.generate.duration: 0.5, 0.9, 0.99
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.dochub: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{40} - %msg%n"

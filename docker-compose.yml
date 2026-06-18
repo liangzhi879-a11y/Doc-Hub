@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  # DocHub 主应用
+  doc-gen:
+    build:
+      context: ./doc-gen
+      dockerfile: Dockerfile
+    container_name: dochub-app
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DOCHUB_STORAGE_TYPE=local
+      - DOCHUB_STORAGE_LOCAL_TEMP_DIR=/app/data
+      - DOCHUB_GOTENBERG_ENDPOINT=http://gotenberg:3000
+      - DOCHUB_GOTENBERG_TIMEOUT=60s
+      - DOCHUB_SECURITY_TEMPLATE_MAX_SIZE_MB=10
+      - DOCHUB_SECURITY_OUTPUT_MAX_SIZE_MB=50
+      - DOCHUB_SECURITY_HASH_INTEGRITY_ENABLED=false
+      - JAVA_OPTS=-Xms256m -Xmx512m -XX:+UseG1GC
+    volumes:
+      - dochub-data:/app/data
+      - dochub-logs:/app/logs
+    depends_on:
+      gotenberg:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - dochub-net
+
+  # Gotenberg PDF 转换服务（使用基础镜像，中文字体待完善）
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: dochub-gotenberg
+    ports:
+      - "3000:3000"
+    environment:
+      - GOTENBERG_API_TIMEOUT=60s
+      - GOTENBERG_MAX_CONCURRENT=30
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - dochub-net
+
+  # MinIO 对象存储（可选，生产环境使用）
+  minio:
+    image: minio/minio:latest
+    container_name: dochub-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - dochub-net
+
+  # 模板编辑器前端
+  doc-editor:
+    build:
+      context: ./doc-editor
+      dockerfile: Dockerfile
+    container_name: dochub-editor
+    ports:
+      - "3001:80"
+    depends_on:
+      doc-gen:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - dochub-net
+
+volumes:
+  dochub-data:
+  dochub-logs:
+  minio-data:
+
+networks:
+  dochub-net:
+    driver: bridge

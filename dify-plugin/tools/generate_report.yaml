@@ -1,0 +1,57 @@
+identity:
+  name: generate_report
+  label:
+    en_US: Generate Report
+    zh_Hans: 生成报表
+  description:
+    en_US: Generate a report document with structured data
+    zh_Hans: 使用结构化数据生成报表文档
+description:
+  human:
+    en_US: Generate a report with title, period, and data items
+    zh_Hans: 填入标题、报告期、数据条目等参数生成报表文档
+  llm: Generate a report document. Provide title, reporting period, and data items to create a professional report.
+parameters:
+  - name: title
+    type: string
+    required: true
+    label:
+      en_US: Report Title
+      zh_Hans: 报表标题
+    description:
+      en_US: Title of the report
+      zh_Hans: 报表标题
+  - name: period
+    type: string
+    required: false
+    label:
+      en_US: Reporting Period
+      zh_Hans: 报告期
+    description:
+      en_US: Reporting period (e.g., 2025-Q1)
+      zh_Hans: 报告期（如 2025-Q1）
+  - name: department
+    type: string
+    required: false
+    label:
+      en_US: Department
+      zh_Hans: 部门
+    description:
+      en_US: Department name
+      zh_Hans: 部门名称
+  - name: output_format
+    type: select
+    required: false
+    label:
+      en_US: Output Format
+      zh_Hans: 输出格式
+    options:
+      - value: xlsx
+        label:
+          en_US: Excel (xlsx)
+          zh_Hans: Excel (xlsx)
+      - value: pdf
+        label:
+          en_US: PDF
+          zh_Hans: PDF
+    default: xlsx

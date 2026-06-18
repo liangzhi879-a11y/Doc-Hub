@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:dochub-test;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+  h2:
+    console:
+      enabled: false
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: never
+
+dochub:
+  gotenberg:
+    endpoint: http://localhost:3000
+    retry-enabled: true
+  storage:
+    type: local
+    local:
+      temp-dir: ${java.io.tmpdir}/dochub-test
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

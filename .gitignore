@@ -1,0 +1,46 @@
+# IDE 留痕
+.trae/
+
+# Java 构建产物
+doc-gen/target/
+*.class
+*.jar
+*.war
+
+# 前端构建产物
+doc-editor/dist/
+doc-editor/node_modules/
+
+# 包管理器
+node_modules/
+
+# 运行时数据
+doc-gen/data/
+*.mv.db
+*.lock.db
+
+# 日志
+logs/
+*.log
+
+# 环境变量
+.env
+.env.local
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# 临时文件
+*.tmp
+*.bak
+*.swp
+*~
