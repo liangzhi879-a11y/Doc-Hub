@@ -44,3 +44,9 @@ desktop.ini
 *.bak
 *.swp
 *~
+
+# Python
+__pycache__/
+
+# Dify 插件构建产物
+*.difypkg

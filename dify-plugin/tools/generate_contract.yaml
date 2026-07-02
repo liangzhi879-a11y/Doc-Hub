@@ -18,45 +18,55 @@ parameters:
     label:
       en_US: Party A
       zh_Hans: 甲方
-    description:
+    human_description:
       en_US: Name of Party A
       zh_Hans: 甲方名称
+    llm_description: The name of the first party in the contract
+    form: llm
   - name: party_b
     type: string
     required: true
     label:
       en_US: Party B
       zh_Hans: 乙方
-    description:
+    human_description:
       en_US: Name of Party B
       zh_Hans: 乙方名称
+    llm_description: The name of the second party in the contract
+    form: llm
   - name: amount
     type: number
     required: true
     label:
       en_US: Amount
       zh_Hans: 金额
-    description:
+    human_description:
       en_US: Contract amount
       zh_Hans: 合同金额
+    llm_description: The monetary amount of the contract
+    form: llm
   - name: sign_date
     type: string
     required: false
     label:
       en_US: Signing Date
       zh_Hans: 签约日期
-    description:
+    human_description:
       en_US: Date of signing (YYYY-MM-DD)
       zh_Hans: 签约日期（YYYY-MM-DD）
+    llm_description: The date when the contract is signed, in YYYY-MM-DD format
+    form: form
   - name: contract_subject
     type: string
     required: false
     label:
       en_US: Subject
       zh_Hans: 合同标的
-    description:
+    human_description:
       en_US: Contract subject matter
       zh_Hans: 合同标的
+    llm_description: The subject matter of the contract
+    form: form
   - name: output_format
     type: select
     required: false
@@ -73,3 +83,4 @@ parameters:
           en_US: PDF
           zh_Hans: PDF
     default: docx
+    form: form

@@ -1,22 +1,16 @@
-version: 0.1.0
+version: 0.0.2
 type: plugin
-name: document-generator
-created_at: 2026-06-17
 author: DocHub
+name: dochub
 label:
-  en_US: Document Generator
-  zh_Hans: 文档生成器
+  en_US: DocHub
+  zh_Hans: DocHub
 description:
-  en_US: Generate documents from templates with dynamic data
-  zh_Hans: 基于模板和数据动态生成文档
+  en_US: Document generation tools — generate Word/Excel/PDF from templates
+  zh_Hans: 文档生成工具 — 基于模板生成 Word/Excel/PDF 文档
 icon: icon.svg
 resource:
-  memory: 128
+  memory: 268435456
 plugins:
   tools:
-    - provider/document_generator.yaml
-meta:
-  version: 0.0.1
-  arch:
-    - amd64
-    - arm64
+    - provider/doc_hub.yaml

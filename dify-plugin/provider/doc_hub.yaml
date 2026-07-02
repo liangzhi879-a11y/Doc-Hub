@@ -1,12 +1,16 @@
 identity:
-  name: document_generator
+  author: DocHub
+  name: dochub
   label:
-    en_US: Document Generator
-    zh_Hans: 文档生成器
+    en_US: DocHub
+    zh_Hans: DocHub
   description:
-    en_US: Generate Word/Excel/PDF documents from templates
-    zh_Hans: 基于模板生成 Word/Excel/PDF 文档
+    en_US: Generate documents from templates via DocHub API
+    zh_Hans: 通过 DocHub API 基于模板生成文档
   icon: icon.svg
+  tags:
+    - productivity
+    - business
 credentials_for_provider:
   api_key:
     type: secret-input
@@ -24,7 +28,7 @@ credentials_for_provider:
     type: text-input
     required: true
     label:
-      en_US: Base URL
+      en_US: Service URL
       zh_Hans: 服务地址
     placeholder:
       en_US: http://localhost:8080
@@ -32,7 +36,11 @@ credentials_for_provider:
     help:
       en_US: DocHub service base URL
       zh_Hans: DocHub 服务基础地址
+    default: http://localhost:8080
 tools:
   - tools/generate_document.yaml
   - tools/generate_contract.yaml
   - tools/generate_report.yaml
+extra:
+  python:
+    source: provider/doc_hub.py

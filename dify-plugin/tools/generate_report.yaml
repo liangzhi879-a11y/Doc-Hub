@@ -8,37 +8,43 @@ identity:
     zh_Hans: 使用结构化数据生成报表文档
 description:
   human:
-    en_US: Generate a report with title, period, and data items
-    zh_Hans: 填入标题、报告期、数据条目等参数生成报表文档
-  llm: Generate a report document. Provide title, reporting period, and data items to create a professional report.
+    en_US: Generate a report with title, type, and data items
+    zh_Hans: 填入标题、报表类型、数据条目等参数生成报表文档
+  llm: Generate a report document. Provide title, report type, and data items to create a professional report.
 parameters:
-  - name: title
+  - name: report_title
     type: string
     required: true
     label:
       en_US: Report Title
       zh_Hans: 报表标题
-    description:
+    human_description:
       en_US: Title of the report
       zh_Hans: 报表标题
-  - name: period
+    llm_description: The title of the report document
+    form: llm
+  - name: report_type
     type: string
     required: false
     label:
-      en_US: Reporting Period
-      zh_Hans: 报告期
-    description:
-      en_US: Reporting period (e.g., 2025-Q1)
-      zh_Hans: 报告期（如 2025-Q1）
-  - name: department
+      en_US: Report Type
+      zh_Hans: 报表类型
+    human_description:
+      en_US: Type of report (e.g., financial, sales, summary)
+      zh_Hans: 报表类型（如财务、销售、汇总）
+    llm_description: The type or category of the report
+    form: llm
+  - name: data_items
     type: string
     required: false
     label:
-      en_US: Department
-      zh_Hans: 部门
-    description:
-      en_US: Department name
-      zh_Hans: 部门名称
+      en_US: Data Items (JSON)
+      zh_Hans: 数据条目（JSON）
+    human_description:
+      en_US: Array of data items in JSON format
+      zh_Hans: JSON 格式的数据条目数组
+    llm_description: A JSON array of data items to include in the report
+    form: llm
   - name: output_format
     type: select
     required: false
@@ -55,3 +61,4 @@ parameters:
           en_US: PDF
           zh_Hans: PDF
     default: xlsx
+    form: form

@@ -4,62 +4,42 @@ identity:
     en_US: Generate Document
     zh_Hans: 生成文档
   description:
-    en_US: Generate a document from a selected template with dynamic data
+    en_US: Generate a Word, Excel, or PDF document from a template
     zh_Hans: 选择模板并填入数据生成文档
 description:
   human:
-    en_US: Generate Word/Excel/PDF documents from templates with dynamic data input
-    zh_Hans: 基于模板和数据动态生成 Word/Excel/PDF 文档
-  llm: Generate a document by selecting a template and providing structured data. The tool will fill the template placeholders with the provided data and return a downloadable file URL.
+    en_US: Generate a document from a template by providing data in JSON format
+    zh_Hans: 选择模板，填入 JSON 数据生成文档
+  llm: Generate a document by selecting a template and providing data as JSON. The tool fills template placeholders with provided data.
 parameters:
   - name: template_id
-    type: select
+    type: string
     required: true
     label:
-      en_US: Template
-      zh_Hans: 模板
-    description:
-      en_US: Select a document template
-      zh_Hans: 选择文档模板
-    options:
-      - value: ""
-        label:
-          en_US: Loading...
-          zh_Hans: 加载中...
-    options_endpoint:
-      url: /api/v1/templates/options
-      method: GET
-      headers:
-        X-API-Key: "{{api_key}}"
-      value_key: data
-      label_key:
-        - name
-      value_key_for_label:
-        - name
+      en_US: Template ID
+      zh_Hans: 模板 ID
+    human_description:
+      en_US: Select a document template from the available list
+      zh_Hans: 从可用模板列表中选择文档模板
+    llm_description: The ID of the template to use for document generation
+    form: form
   - name: data_json
     type: string
     required: true
     label:
       en_US: Data (JSON)
       zh_Hans: 数据（JSON）
-    description:
+    human_description:
       en_US: JSON data to fill template placeholders
       zh_Hans: 填充模板占位符的 JSON 数据
-    dynamic_schema_endpoint:
-      url: /api/v1/templates/{template_id}/schema
-      method: GET
-      headers:
-        X-API-Key: "{{api_key}}"
-      value_key: data
+    llm_description: A JSON object containing data to fill into the template placeholders
+    form: llm
   - name: output_format
     type: select
     required: false
     label:
       en_US: Output Format
       zh_Hans: 输出格式
-    description:
-      en_US: Output document format
-      zh_Hans: 输出文档格式
     options:
       - value: docx
         label:
@@ -74,3 +54,4 @@ parameters:
           en_US: PDF
           zh_Hans: PDF
     default: docx
+    form: form
