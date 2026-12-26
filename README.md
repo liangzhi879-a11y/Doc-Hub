@@ -1,4 +1,4 @@
-﻿# Doc-Hub (文枢)
+# Doc-Hub (文枢)
 
 企业级智能文档生成平台，支持 Word、Excel、PDF 格式。通过 API 接收结构化数据与模板，按模板渲染生成标准文档，并以 **Dify 工具插件** 形式无缝接入 AI 工作流。
 
@@ -144,4 +144,4 @@ curl -X POST http://localhost:8080/api/v1/generate \
 
 ## 开源协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目基于 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE) 开源。
